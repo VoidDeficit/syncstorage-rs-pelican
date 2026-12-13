@@ -230,6 +230,17 @@ again, restart Firefox and sign in again.
 Android builds differ; if the debug menu is missing, sign in on desktop first
 and verify the server there.
 
+### Moving from Mozilla Sync
+
+Switching the token server does not copy data that exists only on Mozilla's
+servers. Firefox uploads the data that is present in the local profile when it
+syncs to the new server.
+
+Before switching, let the device finish a normal sync to Mozilla so the local
+profile is complete. Then disconnect Sync, set the token server preference,
+restart Firefox and sign in again. If you want to keep the old setup intact,
+use a separate Firefox profile for testing.
+
 ### Other devices
 
 Set the same token server URL on every device **before** signing in. A device

@@ -13,6 +13,8 @@ For full documentation, please navigate to the service docs [here](https://mozil
 > [PELICAN.md](PELICAN.md) for the Pelican install, TLS, Firefox desktop/mobile
 > setup and the Firefox Accounts (FxA) explanation. The egg is
 > [`pelican/egg-syncstorage-rs.json`](pelican/egg-syncstorage-rs.json).
+> For a fully self-hosted login service as well, see the separate
+> [`fxa-pelican`](https://github.com/VoidDeficit/fxa-pelican) egg.
 
 [mpl-svg]: https://img.shields.io/badge/License-MPL%202.0-blue.svg
 [mpl]: https://opensource.org/licenses/MPL-2.0

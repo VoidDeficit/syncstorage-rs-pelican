@@ -36,7 +36,10 @@ Firefox  ──(1) Mozilla account login──▶  accounts.firefox.com
   storage node to use. In this egg the only node is your own server.
 - **Firefox Accounts (FxA)** is the login service. By default this egg uses
   Mozilla's hosted accounts, exactly like Mozilla's own Docker instructions.
-  Your Sync data still lives only on your Pelican server.
+  Your Sync data still lives only on your Pelican server. To remove Mozilla
+  from the login path too, deploy the separate
+  [`fxa-pelican`](https://github.com/VoidDeficit/fxa-pelican) egg; see
+  [Self-hosted Firefox Accounts](#self-hosted-firefox-accounts-fxa).
 - The database is PostgreSQL 17, bundled in the image and initialised in the
   server folder on first start.
 
@@ -251,34 +254,70 @@ reconnect it.
 
 ---
 
-## Do I need to host Firefox Accounts (FxA) too?
+## Self-hosted Firefox Accounts (FxA)
 
-**No, not for self-hosted Sync data.** The recommended setup is the one used by
-Mozilla's own `syncstorage-rs` Docker instructions: keep using Mozilla-hosted
-Firefox Accounts and point only the token and storage services at your Pelican
-server.
+This is optional. If you are fine with Mozilla authenticating the login, keep
+the defaults and skip this section. Your encrypted Sync data is already stored
+only on your Pelican server.
 
-Why not bundle FxA:
+To remove Mozilla from the login path as well, deploy the separate
+[`fxa-pelican`](https://github.com/VoidDeficit/fxa-pelican) egg. It runs the
+Mozilla Accounts pages, API/OAuth, profile server, MySQL 8.4, Redis and nginx
+in one Pelican server:
 
-- [`mozilla/fxa`](https://github.com/mozilla/fxa) is a large monorepo with
-  several Node.js services, its own databases, Redis, email delivery and a
-  browser-facing content server.
-- It is intended for Mozilla's deployment, not as a small self-hosted add-on.
-  The community consensus is that self-hosting FxA is significantly more work
-  than self-hosting Sync storage.
-- Your Sync data is encrypted on the client before it is uploaded. Mozilla
-  learns that you signed in, but not what you store.
+```
+https://github.com/VoidDeficit/fxa-pelican
+```
 
-If you really want a fully independent FxA deployment, the egg exposes the two
-Tokenserver settings needed to point at it:
+### What you need
 
-- **FxA email domain** (`SYNC_TOKENSERVER__FXA_EMAIL_DOMAIN`)
-- **FxA OAuth server URL** (`SYNC_TOKENSERVER__FXA_OAUTH_SERVER_URL`)
+- Four host names with HTTPS:
+  - `accounts.<domain>` — accounts pages
+  - `api.accounts.<domain>` — API and OAuth
+  - `profile.accounts.<domain>` — profile and avatars
+  - `sync.<domain>` — this Sync server
+- An SMTP server. FxA sends sign-up and sign-in codes by email.
+- About 4 GB RAM and 10 GB disk for the FxA server. The image is about 5.7 GB.
+- `linux/amd64`.
 
-You would run FxA separately, configure its OAuth client for Firefox, and also
-change Firefox's FxA endpoints on every client. That is outside the scope of
-this egg and is not supported here. Leave both variables at their defaults for
-the normal Mozilla-account setup.
+### Setup
+
+1. Import the FxA egg in Pelican:
+   ```
+   https://raw.githubusercontent.com/VoidDeficit/fxa-pelican/main/egg-fxa.json
+   ```
+2. Create an FxA server with it. Set:
+   - **Base domain**: `example.com`
+   - **Sync server URL**: `https://sync.example.com`
+   - SMTP host, port, user, password and sender.
+3. In this Sync server's egg, set:
+   - **FxA email domain**: `api.accounts.example.com`
+   - **FxA OAuth server URL**: `https://api.accounts.example.com/v1`
+4. Reverse-proxy the three accounts hosts to the FxA allocation and `sync` to
+   this server. Keep the original `Host` header.
+5. In Firefox desktop, set:
+   ```
+   identity.fxaccounts.autoconfig.uri = https://accounts.example.com
+   ```
+   Restart Firefox, then sign in. The sign-in page must be on
+   `accounts.example.com`. Android uses **Settings → Sync Debug → Custom
+   Mozilla account server** with the same URL; leave the custom Sync server
+   empty.
+
+See the [`fxa-pelican` README](https://github.com/VoidDeficit/fxa-pelican) for
+the detailed SMTP, reverse-proxy, backup and troubleshooting guide.
+
+### Notes
+
+- A Sync server with self-hosted FxA only accepts accounts from that FxA.
+  Mozilla accounts no longer work with it.
+- FxA stores password hashes, account identifiers and wrapped Sync keys. Back
+  up `/home/container/mysql` and `/home/container/fxa-keys` together; losing
+  the keys invalidates sessions.
+- Sign-ups are open by default. Put the accounts pages behind an access proxy
+  or a network allowlist if you do not want strangers creating accounts.
+- Firefox's **Send Tab** uses Mozilla's client push service. QR phone pairing
+  is not bundled; normal sign-in on the phone works.
 
 ---
 
@@ -440,7 +479,7 @@ source and adapt the Dockerfile.
 | `Server running on` never appears | Check the console for migration errors and the database URL. Make sure the allocation port is free and `SERVER_PORT` matches it. |
 | `__heartbeat__` returns 500 | Database problem. Look at the console and `postgres.log`; check disk space. |
 | Firefox still syncs to Mozilla | The token server preference was set after sign-in. Disconnect Sync, set `identity.sync.tokenserver.uri`, restart Firefox, sign in again. |
-| Firefox shows a token/401 error | The server cannot verify the Mozilla account token. Confirm the FxA settings are the production defaults and that the server has outbound HTTPS access. |
+| Firefox shows a token/401 error | The server cannot verify the account token. With Mozilla accounts, confirm the FxA settings are the production defaults and the server has outbound HTTPS access. With self-hosted FxA, confirm **FxA OAuth server URL** is `https://api.accounts.<domain>/v1` and **FxA email domain** is `api.accounts.<domain>`. |
 | `/1.0/sync/1.5` returns 404 | Reverse proxy path rewrite or a wrong URL. Use `https://sync.example.com/1.0/sync/1.5` exactly. |
 | TLS error in Firefox | Use a trusted certificate. Self-signed certificates are not accepted for Sync. |
 | Database password authentication fails | `.pgpass_sync` was deleted or replaced. Restore it with the database, or reset the database (data loss). |

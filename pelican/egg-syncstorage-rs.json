@@ -95,7 +95,7 @@
     },
     {
       "name": "FxA OAuth server URL",
-      "description": "Advanced: only change this when pointing Tokenserver at a self-hosted Firefox Accounts deployment. Leave https://oauth.accounts.firefox.com to use normal Mozilla accounts.",
+      "description": "Advanced: only change this when pointing Tokenserver at a self-hosted Firefox Accounts deployment. For the fxa-pelican egg use https://api.accounts.<domain>/v1 (the API host, not oauth.accounts.<domain>). Leave https://oauth.accounts.firefox.com to use normal Mozilla accounts.",
       "env_variable": "SYNC_TOKENSERVER__FXA_OAUTH_SERVER_URL",
       "default_value": "https://oauth.accounts.firefox.com",
       "user_viewable": true,

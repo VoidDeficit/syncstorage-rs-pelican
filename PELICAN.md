@@ -479,7 +479,7 @@ source and adapt the Dockerfile.
 | `Server running on` never appears | Check the console for migration errors and the database URL. Make sure the allocation port is free and `SERVER_PORT` matches it. |
 | `__heartbeat__` returns 500 | Database problem. Look at the console and `postgres.log`; check disk space. |
 | Firefox still syncs to Mozilla | The token server preference was set after sign-in. Disconnect Sync, set `identity.sync.tokenserver.uri`, restart Firefox, sign in again. |
-| Firefox shows a token/401 error | The server cannot verify the account token. With Mozilla accounts, confirm the FxA settings are the production defaults and the server has outbound HTTPS access. With self-hosted FxA, confirm **FxA OAuth server URL** is `https://api.accounts.<domain>/v1` and **FxA email domain** is `api.accounts.<domain>`. |
+| Firefox shows a token/401 error | The server cannot verify the account token. With Mozilla accounts, confirm the FxA settings are the production defaults and the server has outbound HTTPS access. With self-hosted FxA, confirm **FxA OAuth server URL** is `https://api.accounts.<domain>/v1` (not `oauth.accounts.<domain>`) and **FxA email domain** is `api.accounts.<domain>`. |
 | `/1.0/sync/1.5` returns 404 | Reverse proxy path rewrite or a wrong URL. Use `https://sync.example.com/1.0/sync/1.5` exactly. |
 | TLS error in Firefox | Use a trusted certificate. Self-signed certificates are not accepted for Sync. |
 | Database password authentication fails | `.pgpass_sync` was deleted or replaced. Restore it with the database, or reset the database (data loss). |

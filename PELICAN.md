@@ -103,10 +103,12 @@ The first start does the following automatically:
 4. Runs the Syncstorage and Tokenserver migrations.
 5. Starts Syncserver on the Pelican allocation port.
 
-The console should end with a line like:
+The console should end with lines like:
 
 ```
-[syncstorage-pelican] Server running on http://0.0.0.0:8000
+[syncstorage-pelican] Listening on 0.0.0.0:8000
+...
+INFO Server running on http://0.0.0.0:8000 (postgres)
 ```
 
 A healthy server answers:

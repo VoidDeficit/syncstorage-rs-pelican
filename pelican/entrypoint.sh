@@ -25,7 +25,6 @@ if ! getent passwd "$(id -u)" >/dev/null 2>&1; then
 fi
 
 cd /home/container || die "cannot cd to /home/container"
-mkdir -p postgres
 
 SECRETS_FILE=/home/container/.sync_secrets
 if [ ! -s "$SECRETS_FILE" ]; then
@@ -107,6 +106,7 @@ if [ -n "${SYNC_EXTERNAL_DATABASE_URL:-}" ]; then
     export SYNC_TOKENSERVER__DATABASE_URL="$SYNC_EXTERNAL_DATABASE_URL"
 else
     LOCAL_PG=1
+    mkdir -p "$PGDATA"
 
     if [ ! -s "$PGPASS_FILE" ]; then
         (

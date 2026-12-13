@@ -1,0 +1,104 @@
+[workspace]
+# Virtual workspaces don't inherit the resolver from member editions, so v3
+# (the edition 2024 default) must be set explicitly here. See:
+# https://doc.rust-lang.org/cargo/reference/resolver.html#resolver-versions
+resolver = "3"
+members = [
+  "syncserver-common",
+  "syncserver-db-common",
+  "syncserver-settings",
+  "syncstorage-db",
+  "syncstorage-db-common",
+  "syncstorage-mysql",
+  "syncstorage-settings",
+  "syncstorage-spanner",
+  "tokenserver-auth",
+  "tokenserver-common",
+  "tokenserver-db",
+  "tokenserver-settings",
+  "syncserver",
+  "tokenserver-postgres",
+  "tokenserver-db-common", "syncstorage-postgres", "tokenserver-mysql",
+]
+default-members = ["syncserver"]
+
+[workspace.package]
+version = "0.25.2"
+authors = [
+  "Mozilla Sync Backend Engineering <sync-backend@mozilla.com>",
+]
+edition = "2024"
+rust-version = "1.98.1" # RUST_VER
+license = "MPL-2.0"
+
+[workspace.dependencies]
+actix-web = { version = "4", default-features = false, features = ["compat", "http2", "macros"] }
+async-trait = "0.1.89"
+docopt = "1.1"
+base64 = "0.23"
+
+diesel = "2.3"
+diesel-async = { version = "0.9", features = ["deadpool", "migrations", "async-connection-wrapper"] }
+diesel_migrations = "2.3"
+
+cadence = "1.8"
+backtrace = "0.3"
+chrono = "0.4"
+deadpool = { version = "0.13", features = ["rt_tokio_1"] }
+env_logger = "0.11"
+futures = { version = "0.3", features = ["compat"] }
+futures-util = { version = "0.3", features = [
+  "async-await",
+  "compat",
+  "sink",
+  "io",
+] }
+hex = "0.4"
+hostname = "0.4"
+hkdf = "0.13"
+hmac = "0.13"
+http = "1.4"
+jsonwebtoken = { version = "12.0", default-features = false, features = ["aws_lc_rs"] }
+lazy_static = "1.5"
+log = { version = "0.4", features = [
+    "max_level_debug",
+    "release_max_level_info",
+] }
+rand = "0.10"
+regex = "1.12"
+reqwest = { version = "0.13.3", default-features = false, features = [
+  "rustls",
+] }
+sentry = { version = "0.46.2" }
+sentry-backtrace = "0.46.2"
+serde = "1.0"
+serde_derive = "1.0"
+serde_json = { version = "1.0", features = ["arbitrary_precision"] }
+sha2 = "0.11"
+slog = { version = "2.8", features = [
+  "max_level_trace",
+  "release_max_level_info",
+  "dynamic-keys",
+] }
+slog-async = "2.8"
+slog-envlogger = "2.2.0"
+slog-mozlog-json = "0.1"
+slog-scope = "4.4"
+slog-stdlog = "4.1"
+slog-term = "2.9"
+temp-env = { version = "0.3", features = ["async_closure"] }
+tokio = "1"
+thiserror = "2.0.18"
+tracing = { version = "0.1.44", features = [
+  "max_level_trace",
+  "release_max_level_info",
+] }
+tracing-appender = "0.2"
+tracing-subscriber = { version = "0.3.22", features = ["env-filter"] }
+utoipa = "6.0.0"
+utoipa-swagger-ui = { version = "10.0.2", features = ["actix-web"] }
+uuid = { version = "1.23", features = ["serde", "v4"] }
+
+[profile.release]
+# Enables line numbers in Sentry reporting
+debug = 1

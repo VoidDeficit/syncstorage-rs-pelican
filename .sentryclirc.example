@@ -1,0 +1,7 @@
+[defaults]
+project=syncstorage-rs
+org=mozilla
+url=https://sentry.io
+
+[auth]
+token=super_secret_token

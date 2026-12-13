@@ -1,0 +1,139 @@
+{
+  "_comment": "Pelican Panel egg for syncstorage-rs (Firefox Sync) with a bundled PostgreSQL server. Import this file in Admin -> Eggs -> Import.",
+  "meta": {
+    "version": "PLCN_v2",
+    "update_url": "https://raw.githubusercontent.com/VoidDeficit/syncstorage-rs-pelican/main/pelican/egg-syncstorage-rs.json"
+  },
+  "exported_at": "2026-12-13T14:37:44+00:00",
+  "name": "Firefox Sync (syncstorage-rs)",
+  "author": "71215245+VoidDeficit@users.noreply.github.com",
+  "uuid": "3a522e91-975c-4179-877a-de95144e0913",
+  "description": "Self-hosted Firefox Sync storage and token server (syncstorage-rs). One Pelican server runs Syncserver plus a local PostgreSQL database; no external database is required. Point Firefox at https://your-domain/1.0/sync/1.5 and sign in with a Mozilla account.",
+  "tags": [
+    "firefox",
+    "sync",
+    "storage",
+    "postgresql"
+  ],
+  "features": [],
+  "docker_images": {
+    "Syncserver (PostgreSQL)": "ghcr.io/voiddeficit/syncstorage-rs-pelican:latest"
+  },
+  "file_denylist": [
+    ".sync_secrets",
+    ".pgpass_sync"
+  ],
+  "startup": "/app/bin/syncserver",
+  "config": {
+    "files": "{}",
+    "startup": "{\"done\": \"Server running on\"}",
+    "logs": "{}",
+    "stop": "^C"
+  },
+  "scripts": {
+    "installation": {
+      "script": "#!/bin/bash\n# Pelican install script for the syncstorage-rs egg.\n# The image contains Syncserver, PostgreSQL and the entrypoint; no download is\n# needed. Everything persistent is created under /mnt/server on first start.\nset -e\nmkdir -p /mnt/server/postgres\nchown -R 999:987 /mnt/server 2>/dev/null || true\nchmod 755 /mnt/server\ncat <<'EOF'\nFirefox Sync (syncstorage-rs) is ready to start.\n\nBefore the first start, set SYNC_PUBLIC_URL to the public HTTPS address of\nthis server, for example https://sync.example.com. The value is stored in the\nTokenserver nodes table, so changing it later moves only new users.\n\nThen put a TLS reverse proxy in front of this server's allocation and set\nFirefox's identity.sync.tokenserver.uri pref to:\n\n  https://sync.example.com/1.0/sync/1.5\n\nSee PELICAN.md in the repository for the full walkthrough.\nEOF",
+      "container": "ghcr.io/pelican-eggs/installers:debian",
+      "entrypoint": "bash"
+    }
+  },
+  "variables": [
+    {
+      "name": "Public URL",
+      "description": "Public HTTPS origin Firefox uses, without a trailing slash. Example: https://sync.example.com. Must be reachable through a TLS reverse proxy. Set this before the first start; the Tokenserver stores it in its nodes table.",
+      "env_variable": "SYNC_PUBLIC_URL",
+      "default_value": "",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": [
+        "required",
+        "string",
+        "max:253"
+      ],
+      "sort": 1
+    },
+    {
+      "name": "External PostgreSQL URL (optional)",
+      "description": "Leave empty to use the PostgreSQL server bundled in the image (stored in the server folder). Otherwise use a URL such as postgres://user:password@db.example.com:5432/syncserver. The schema is migrated automatically.",
+      "env_variable": "SYNC_EXTERNAL_DATABASE_URL",
+      "default_value": "",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": [
+        "nullable",
+        "string",
+        "max:1024"
+      ],
+      "sort": 2
+    },
+    {
+      "name": "Allow new users",
+      "description": "true: any Mozilla account can create a Sync record on this server. false: only users already present in the Tokenserver database can sync. Useful for a private server after you have registered your own accounts.",
+      "env_variable": "SYNC_TOKENSERVER__ALLOW_NEW_USERS",
+      "default_value": "true",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": [
+        "required",
+        "in:true,false"
+      ],
+      "sort": 3
+    },
+    {
+      "name": "FxA email domain",
+      "description": "Advanced: only change this when pointing Tokenserver at a self-hosted Firefox Accounts deployment. Leave api.accounts.firefox.com to use normal Mozilla accounts.",
+      "env_variable": "SYNC_TOKENSERVER__FXA_EMAIL_DOMAIN",
+      "default_value": "api.accounts.firefox.com",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": [
+        "required",
+        "string",
+        "max:253"
+      ],
+      "sort": 4
+    },
+    {
+      "name": "FxA OAuth server URL",
+      "description": "Advanced: only change this when pointing Tokenserver at a self-hosted Firefox Accounts deployment. Leave https://oauth.accounts.firefox.com to use normal Mozilla accounts.",
+      "env_variable": "SYNC_TOKENSERVER__FXA_OAUTH_SERVER_URL",
+      "default_value": "https://oauth.accounts.firefox.com",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": [
+        "required",
+        "string",
+        "max:253"
+      ],
+      "sort": 5
+    },
+    {
+      "name": "Master secret",
+      "description": "Secret used to derive Hawk signing keys. Leave empty and one is generated on first start and kept in .sync_secrets in the server folder. Set a value only when restoring an existing deployment.",
+      "env_variable": "SYNC_MASTER_SECRET",
+      "default_value": "",
+      "user_viewable": false,
+      "user_editable": false,
+      "rules": [
+        "nullable",
+        "string",
+        "max:128"
+      ],
+      "sort": 6
+    },
+    {
+      "name": "Metrics hash secret",
+      "description": "Secret used to anonymise metrics UIDs. Leave empty and one is generated on first start and kept in .sync_secrets. Set a value only when restoring an existing deployment.",
+      "env_variable": "SYNC_TOKENSERVER__FXA_METRICS_HASH_SECRET",
+      "default_value": "",
+      "user_viewable": false,
+      "user_editable": false,
+      "rules": [
+        "nullable",
+        "string",
+        "max:128"
+      ],
+      "sort": 7
+    }
+  ]
+}

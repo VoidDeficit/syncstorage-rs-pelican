@@ -1,0 +1,214 @@
+use std::collections::HashMap;
+use std::net::UdpSocket;
+use std::sync::Arc;
+use std::time::Instant;
+
+use cadence::{
+    BufferedUdpMetricSink, Counted, Histogrammed, Metric, MetricBuilder, NopMetricSink,
+    QueuingMetricSink, StatsdClient, Timed,
+};
+
+pub use cadence::MetricError;
+
+#[derive(Debug, Clone)]
+pub struct MetricTimer {
+    pub label: String,
+    pub start: Instant,
+    pub tags: HashMap<String, String>,
+}
+
+#[derive(Debug, Default, Clone)]
+pub struct Metrics {
+    pub client: Option<Arc<StatsdClient>>,
+    pub tags: HashMap<String, String>,
+    pub timer: Option<MetricTimer>,
+}
+
+impl Drop for Metrics {
+    fn drop(&mut self) {
+        if let Some(client) = self.client.as_ref()
+            && let Some(timer) = self.timer.as_ref()
+        {
+            let lapse = (Instant::now() - timer.start).as_millis() as u64;
+            trace!(
+                tags = ?self.tags,
+                "⌚ Ending timer at nanos: {:?} : {:?}",
+                &timer.label,
+                lapse
+            );
+            let mut tagged = client.time_with_tags(&timer.label, lapse);
+            // Include any "hard coded" tags.
+            // tagged = tagged.with_tag("version", env!("CARGO_PKG_VERSION"));
+            let tags = timer.tags.clone();
+            let keys = tags.keys();
+            for tag in keys {
+                tagged = tagged.with_tag(tag, tags.get(tag).unwrap())
+            }
+            match tagged.try_send() {
+                Err(e) => {
+                    // eat the metric, but log the error
+                    warn!("⚠️ Metric {} error: {:?} ", &timer.label, e);
+                }
+                Ok(v) => {
+                    trace!("⌚ {:?}", v.as_metric_str());
+                }
+            }
+        }
+    }
+}
+
+impl Metrics {
+    pub fn sink() -> StatsdClient {
+        StatsdClient::builder("", NopMetricSink).build()
+    }
+
+    pub fn noop() -> Self {
+        Self {
+            client: Some(Arc::new(Self::sink())),
+            timer: None,
+            tags: HashMap::default(),
+        }
+    }
+
+    pub fn start_timer(&mut self, label: &str, tags: Option<HashMap<String, String>>) {
+        let mut mtags = self.tags.clone();
+        if let Some(t) = tags {
+            mtags.extend(t)
+        }
+
+        trace!(tags = ?mtags, "⌚ Starting timer... {:?}", &label);
+        self.timer = Some(MetricTimer {
+            label: label.to_owned(),
+            start: Instant::now(),
+            tags: mtags,
+        });
+    }
+
+    // increment a counter with no tags data.
+    pub fn incr(&self, label: &str) {
+        self.incr_with_tags(label, HashMap::default())
+    }
+
+    pub fn incr_with_tags(&self, label: &str, tags: HashMap<String, String>) {
+        self.count_with_tags(label, 1, tags)
+    }
+
+    pub fn incr_with_tag(&self, label: &str, key: &str, value: &str) {
+        let mut tags = HashMap::default();
+        tags.insert(key.to_owned(), value.to_owned());
+
+        self.incr_with_tags(label, tags);
+    }
+
+    // decrement a counter with no tags data.
+    pub fn decr_with_tag(&self, label: &str, key: &str, value: &str) {
+        let mut tags = HashMap::default();
+        tags.insert(key.to_owned(), value.to_owned());
+
+        self.count_with_tags(label, -1, tags);
+    }
+
+    pub fn count(&self, label: &str, count: i64) {
+        self.count_with_tags(label, count, HashMap::default())
+    }
+
+    /// `tags` layered over this `Metrics`' own tags.
+    fn merged_tags(&self, tags: HashMap<String, String>) -> HashMap<String, String> {
+        let mut merged = self.tags.clone();
+        merged.extend(tags);
+        merged
+    }
+
+    /// Apply `tags` to `builder` and send it, logging either outcome.
+    ///
+    /// `tags` is borrowed for as long as the builder, because cadence's
+    /// `with_tag` holds the tag strings rather than copying them. Callers keep
+    /// the map alive by building it before the builder.
+    fn send_tagged<'a, T>(
+        &self,
+        mut builder: MetricBuilder<'a, '_, T>,
+        label: &str,
+        tags: &'a HashMap<String, String>,
+    ) where
+        T: Metric + From<String>,
+    {
+        for (key, val) in tags {
+            builder = builder.with_tag(key, val);
+        }
+        match builder.try_send() {
+            Err(e) => {
+                // eat the metric, but log the error
+                warn!(tags = ?tags, "⚠️ Metric {} error: {:?} ", label, e);
+            }
+            Ok(v) => trace!("☑️ {:?}", v.as_metric_str()),
+        }
+    }
+
+    /// Record a value in a histogram, with `tags` merged over `self.tags`.
+    ///
+    /// Unlike [`count_with_tags`](Self::count_with_tags), the aggregator
+    /// derives percentiles from this, so it answers what the distribution and
+    /// its tail look like rather than just a running total.
+    pub fn histogram_with_tags(&self, label: &str, value: u64, tags: HashMap<String, String>) {
+        if let Some(client) = self.client.as_ref() {
+            let tags = self.merged_tags(tags);
+            self.send_tagged(client.histogram_with_tags(label, value), label, &tags);
+        }
+    }
+
+    /// Send a timing in milliseconds immediately, with `tags` merged over
+    /// `self.tags`.
+    ///
+    /// [`start_timer`](Self::start_timer) holds a single [`MetricTimer`] that
+    /// fires when the `Metrics` is dropped, which cannot express several
+    /// operations timed concurrently within one request. This emits one
+    /// directly instead.
+    pub fn timing_with_tags(&self, label: &str, duration_ms: u64, tags: HashMap<String, String>) {
+        if let Some(client) = self.client.as_ref() {
+            let tags = self.merged_tags(tags);
+            self.send_tagged(client.time_with_tags(label, duration_ms), label, &tags);
+        }
+    }
+
+    pub fn count_with_tags(&self, label: &str, count: i64, tags: HashMap<String, String>) {
+        if let Some(client) = self.client.as_ref() {
+            let tags = self.merged_tags(tags);
+            self.send_tagged(client.count_with_tags(label, count), label, &tags);
+        }
+    }
+}
+
+pub fn metrics_from_opts(
+    label: &str,
+    host: Option<&str>,
+    port: u16,
+) -> Result<Arc<StatsdClient>, MetricError> {
+    let builder = if let Some(statsd_host) = host {
+        let socket = UdpSocket::bind("0.0.0.0:0")?;
+        socket.set_nonblocking(true)?;
+
+        let host = (statsd_host, port);
+        let udp_sink = BufferedUdpMetricSink::from(host, socket)?;
+        let sink = QueuingMetricSink::from(udp_sink);
+        StatsdClient::builder(label, sink)
+    } else {
+        StatsdClient::builder(label, NopMetricSink)
+    };
+    Ok(Arc::new(
+        builder
+            .with_error_handler(|err| {
+                warn!("⚠️ Metric send error:  {:?}", err);
+            })
+            .build(),
+    ))
+}
+
+impl From<&Arc<StatsdClient>> for Metrics {
+    fn from(client: &Arc<StatsdClient>) -> Self {
+        Metrics {
+            client: Some(client.clone()),
+            tags: HashMap::default(),
+            timer: None,
+        }
+    }
+}

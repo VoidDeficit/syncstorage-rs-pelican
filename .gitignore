@@ -1,0 +1,86 @@
+.DS_Store
+syntax:glob
+.svn
+.coverage
+*.pyc
+*.egg-info
+*.egg
+*~
+build
+ddb
+dist
+docs/_build
+*results.xml
+html_coverage
+.hgignore
+.idea
+*.iml
+site-packages/*
+lib-python/*
+bin/*
+include/*
+lib_pypy/*
+*.swp
+pypy/
+./src/
+.tox/
+.eggs/
+target
+*.rs.bk
+.#*
+service-account.json
+.sentryclirc
+.envrc
+.keep
+
+config/local.toml
+tools/tokenserver/loadtests/*.pem
+tools/tokenserver/loadtests/*.pub
+venv
+.vscode/settings.json
+
+# circleci
+workspace
+
+# For poetry install
+.install.stamp
+
+# mdBook generated files
+book/
+.book.toml.swp
+mermaid-init.js
+mermaid.min.js
+docs/output
+openapi.json
+openapi-admin.json
+
+# vim
+*.sw[op]
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+loads.json
+
+# PyInstaller
+#  Usually these files are written by a python script from a template
+#  before PyInstaller builds the exe, so as to inject date/other infos into it.
+*.manifest
+*.spec
+
+# PyBuilder
+target/
+
+# Unit test / coverage reports
+htmlcov/
+.tox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*,cover
+
+# Other
+*.BAK
+run
+tmp

@@ -1,0 +1,21 @@
+[package]
+name = "syncserver-settings"
+version.workspace = true
+license.workspace = true
+authors.workspace = true
+edition.workspace = true
+
+[dependencies]
+regex.workspace = true
+serde.workspace = true
+tracing.workspace = true
+
+config = "0.15"
+num_cpus = "1"
+syncserver-common = { path = "../syncserver-common" }
+syncstorage-settings = { path = "../syncstorage-settings" }
+tokenserver-settings = { path = "../tokenserver-settings" }
+url = "2.5"
+
+[dev-dependencies]
+temp-env.workspace = true

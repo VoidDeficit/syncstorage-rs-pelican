@@ -83,10 +83,11 @@ Set the egg variable **Public URL** before the first start:
 https://sync.example.com
 ```
 
-No trailing slash. This must be the exact origin Firefox will use. The
-Tokenserver writes it into its `nodes` table on first start; changing it later
-does not move existing users automatically (see [Changing the public
-URL](#changing-the-public-url)).
+No trailing slash. This must be the exact origin Firefox will use. The value is
+limited to 64 characters because the Tokenserver stores it in a
+`VARCHAR(64)` column. The Tokenserver writes it into its `nodes` table on first
+start; changing it later does not move existing users automatically (see
+[Changing the public URL](#changing-the-public-url)).
 
 Leave **External PostgreSQL URL** empty unless you intentionally want to use a
 separate database.

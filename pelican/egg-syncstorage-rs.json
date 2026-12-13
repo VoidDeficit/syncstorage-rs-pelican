@@ -40,7 +40,7 @@
   "variables": [
     {
       "name": "Public URL",
-      "description": "Public HTTPS origin Firefox uses, without a trailing slash. Example: https://sync.example.com. Must be reachable through a TLS reverse proxy. Set this before the first start; the Tokenserver stores it in its nodes table.",
+      "description": "Public HTTPS origin Firefox uses, without a trailing slash. Example: https://sync.example.com. Maximum 64 characters, because the Tokenserver stores it in a VARCHAR(64) column. Must be reachable through a TLS reverse proxy. Set this before the first start.",
       "env_variable": "SYNC_PUBLIC_URL",
       "default_value": "",
       "user_viewable": true,
@@ -48,7 +48,7 @@
       "rules": [
         "required",
         "string",
-        "max:253"
+        "max:64"
       ],
       "sort": 1
     },

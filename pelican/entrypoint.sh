@@ -86,6 +86,10 @@ case "$SYNC_PUBLIC_URL" in
     http://*|https://*) ;;
     *) die "SYNC_PUBLIC_URL must start with http:// or https:// (got: $SYNC_PUBLIC_URL)" ;;
 esac
+# Tokenserver stores this in nodes.node, which is VARCHAR(64).
+if [ "${#SYNC_PUBLIC_URL}" -gt 64 ]; then
+    die "SYNC_PUBLIC_URL must be 64 characters or fewer (got ${#SYNC_PUBLIC_URL}): $SYNC_PUBLIC_URL"
+fi
 export SYNC_PUBLIC_URL
 export SYNC_TOKENSERVER__INIT_NODE_URL="$SYNC_PUBLIC_URL"
 export SYNC_TOKENSERVER__ENABLED=true
